@@ -19,6 +19,7 @@ public class Usuario extends PanacheEntityBase {
     private String username;
     private String password;
     private String role;
+    private String token;
 
     public Integer getId() {
         return id;
@@ -50,6 +51,14 @@ public class Usuario extends PanacheEntityBase {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public String getToken() {
+        return token;
+    }
+
+    public void setToken(String token) {
+        this.token = token;
     }
 
 }

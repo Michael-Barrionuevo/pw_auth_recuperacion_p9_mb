@@ -5,11 +5,16 @@ import java.util.Set;
 
 import io.smallrye.jwt.build.Jwt;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import uce.edu.web.api.auth.application.UsuarioRepresentation;
+import uce.edu.web.api.auth.application.UsuarioService;
 import uce.edu.web.api.auth.domain.Usuario;
 import uce.edu.web.api.auth.infraestructure.UsuarioRepository;
 
@@ -19,6 +24,9 @@ public class AuthResource {
     @Inject
     private UsuarioRepository usuarioRepository;
 
+    @Inject
+    private UsuarioService usuarioService;
+
     @GET
     @Path("/token")
     @Produces(MediaType.APPLICATION_JSON)
@@ -26,19 +34,15 @@ public class AuthResource {
             @QueryParam("user") String user,
             @QueryParam("password") String password) {
 
-        //Buscar en la base de datos el usuario
         Usuario usuario = usuarioRepository.findByUsername(user);
 
-        // Validar el usuario y password
         boolean ok = usuario != null && usuario.getPassword().equals(password);
 
         if (ok) {
 
-            //Obtener el rol del usuario desde la base de datos
             String role = usuario.getRole();
 
-            //Donde se compara el password y usuario contra la base
-            String issuer = "matricula-auth";
+            String issuer = "consultorio-auth";
             long ttl = 3600;
 
             Instant now = Instant.now();
@@ -46,7 +50,7 @@ public class AuthResource {
 
             String jwt = Jwt.issuer(issuer)
                     .subject(user)
-                    .groups(Set.of(role)) // roles: user / admin
+                    .groups(Set.of(role))
                     .issuedAt(now)
                     .expiresAt(exp)
                     .sign();
@@ -54,6 +58,23 @@ public class AuthResource {
             return new TokenResponse(jwt, exp.getEpochSecond(), role);
         } else {
             return null;
+        }
+    }
+
+    @POST
+    @Path("/guardar")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response guardarUsuario(UsuarioRepresentation ur) {
+        try {
+            usuarioService.guardarUsuario(ur);
+            return Response.status(Response.Status.CREATED)
+                    .entity(new MensajeResponse("Usuario guardado correctamente"))
+                    .build();
+        } catch (Exception e) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(new MensajeResponse("Error al guardar usuario: " + e.getMessage()))
+                    .build();
         }
     }
 
@@ -70,6 +91,18 @@ public class AuthResource {
             this.accessToken = accessToken;
             this.expiresAt = expiresAt;
             this.role = role;
+        }
+    }
+
+    public static class MensajeResponse {
+
+        public String mensaje;
+
+        public MensajeResponse() {
+        }
+
+        public MensajeResponse(String mensaje) {
+            this.mensaje = mensaje;
         }
     }
 
